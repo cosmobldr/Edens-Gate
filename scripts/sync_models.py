@@ -30,8 +30,14 @@ KNOWN = ["openassetforge-artists-workshop", "openassetforge-city-and-public-spac
          "openassetforge-kitchen", "openassetforge-modern-apartment"]
 
 
+def category_items():
+    """The uploader puts new models in one collection per website category: openassetforge-furniture, etc."""
+    names = json.load(open(CATS, encoding="utf-8"))["categories"]
+    return {"openassetforge-" + re.sub(r"[^a-z0-9]+", "-", n.lower().replace("&", "and")).strip("-") for n in names}
+
+
 def items(old):
-    found = set(KNOWN) | {m["i"] for m in old["models"]}
+    found = set(KNOWN) | category_items() | {m["i"] for m in old["models"]}
     try:
         q = urllib.parse.urlencode({"q": "identifier:openassetforge-*", "fl[]": "identifier", "rows": 500, "output": "json"})
         found |= {d["identifier"] for d in json.loads(get("https://archive.org/advancedsearch.php?" + q))["response"]["docs"]}
@@ -40,7 +46,7 @@ def items(old):
     return sorted(found)
 
 
-# Website categories (14) live in scripts/categories.json, keyed by the model's name before the first comma.
+# Website categories live in scripts/categories.json, keyed by the model's name before the first comma.
 # Files and IDs never move on archive.org; a new name not in the list yet falls back by its collection.
 CATS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "categories.json")
 
